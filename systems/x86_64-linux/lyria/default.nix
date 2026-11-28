@@ -2,7 +2,6 @@
   config,
   inputs,
   internal,
-  namespace,
   ...
 }:
 with internal;
@@ -11,6 +10,7 @@ with internal;
     ./hardware.nix
     inputs.microvm.nixosModules.host
     inputs.nix-private.nixosModules.acme
+    inputs.nix-private.nixosModules.lyria-backup
     inputs.nix-private.nixosModules.lyria-network
     # inputs.nix-private.nixosModules.mvm-gateway
     inputs.nix-private.nixosModules.smart-home
@@ -33,32 +33,6 @@ with internal;
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false;
       };
-    };
-
-    restic.backups = {
-      remote =
-        let
-          user = config.${namespace}.user.name;
-        in
-        {
-          initialize = true;
-          exclude = [
-            "/persist/system/var/cache"
-            "/persist/system/var/lib/docker"
-          ];
-          paths = [
-            "/home/${user}/sync"
-            "/persist/system"
-          ];
-          progressFps = 0.1;
-          checkOpts = [ "--with-cache" ];
-          extraBackupArgs = [ ];
-          extraOptions = [ ];
-          passwordFile = config.sops.secrets.restic_passphrase.path;
-          environmentFile = config.sops.secrets.restic_environment.path;
-          repositoryFile = config.sops.secrets.restic_repository.path;
-          timerConfig = { };
-        };
     };
   };
 
