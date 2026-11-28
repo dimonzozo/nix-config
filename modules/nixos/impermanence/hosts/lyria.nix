@@ -38,6 +38,11 @@ in
           group = "jellyfin";
         } # Jellyfin cache
         {
+          directory = "/var/lib/audiobookshelf";
+          user = "audiobookshelf";
+          group = "audiobookshelf";
+        } # Audiobookshelf database and metadata
+        {
           directory = "/var/lib/frigate";
           user = "podman";
           group = "users";
