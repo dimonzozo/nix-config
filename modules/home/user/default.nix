@@ -13,7 +13,7 @@ let
 
   cfg = config.${namespace}.user;
 
-  is-darwin = pkgs.stdenv.isDarwin;
+  is-darwin = pkgs.stdenv.hostPlatform.isDarwin;
 
   home-directory =
     if cfg.name == null then

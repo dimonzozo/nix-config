@@ -10,7 +10,7 @@ with lib;
 with internal;
 let
   cfg = config.${namespace}.desktop.macos;
-  inherit (pkgs.stdenv) isDarwin;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
 in
 {
   options.${namespace}.desktop.macos = {

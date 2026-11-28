@@ -10,7 +10,7 @@
 with lib;
 with internal;
 let
-  inherit (pkgs.stdenv) isDarwin;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin;
   cfg = config.${namespace}.cli-apps.helix;
   # Set by the catppuccin port when theming is on; the mkDefault below is the
   # fallback (helix's bundled theme).

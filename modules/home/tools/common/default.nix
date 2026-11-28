@@ -11,7 +11,7 @@ with lib;
 with internal;
 let
   cfg = config.${namespace}.tools.common;
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 in
 {
   options.${namespace}.tools.common = with types; {
@@ -187,6 +187,7 @@ in
         # Yazi: Terminal file manager
         yazi = {
           enable = true;
+          shellWrapperName = "yy";
           enableBashIntegration = true;
           enableFishIntegration = true;
           enableZshIntegration = true;

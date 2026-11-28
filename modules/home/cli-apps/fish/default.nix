@@ -7,7 +7,7 @@
 }:
 let
   inherit (lib) mkIf mkEnableOption;
-  inherit (pkgs.stdenv) isDarwin isLinux;
+  inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
 
   cfg = config.${namespace}.cli-apps.fish;
 in
@@ -320,7 +320,7 @@ in
               impure_msg = "[impure shell](bold red)";
               pure_msg = "[pure shell](bold green)";
               unknown_msg = "[unknown shell](bold yellow)";
-              format = "via [❄️ $state( \($name\))](bold blue) ";
+              format = "via [❄️ $state( \\($name\\))](bold blue) ";
             };
           };
         };
