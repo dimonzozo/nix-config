@@ -218,11 +218,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795907405,
-        "narHash": "sha256-nCCv7jAwaMTTnSbuP3fRvL4UvVQfzbSYrO79vB0a1Nw=",
+        "lastModified": 1795907891,
+        "narHash": "sha256-x3LfN536AQqOBbt/Q5UVuAMcL+kb9ueY45zBNUhEe6M=",
         "ref": "refs/heads/main",
-        "rev": "56015ba0588fdb8ab33e03cbcc7ac76ce4490091",
-        "revCount": 32,
+        "rev": "dc14bacf3ca01672c5bdd170caef7ab2325e1cd0",
+        "revCount": 33,
         "type": "git",
         "url": "ssh://git@github.com/dimonzozo/nix-config-private"
       },
