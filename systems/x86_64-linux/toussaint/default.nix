@@ -15,6 +15,7 @@ with internal;
     inputs.nix-private.nixosModules.wlan-network
     inputs.nix-private.nixosModules.badwolf-vpn
     inputs.nix-private.nixosModules.rclone-archive
+    inputs.nix-private.nixosModules.toussaint-backup
   ];
 
   internal = {
@@ -87,42 +88,6 @@ with internal;
     pcscd.enable = true;
 
     fprintd.enable = true;
-
-    restic.backups = {
-      remote =
-        let
-          user = config.${namespace}.user.name;
-        in
-        {
-          initialize = true;
-          exclude = [
-            "/home/${user}/projects/openbsd-src"
-            "/home/${user}/projects/nixpkgs"
-            "/home/${user}/work/yocto/linux-kernel"
-            "/home/${user}/Documents/sdr"
-            "/persist/system/var/lib/libvirt"
-            "/persist/system/var/lib/docker"
-          ];
-          paths = [
-            "/home/${user}/Desktop"
-            "/home/${user}/Documents"
-            "/home/${user}/Music"
-            "/home/${user}/Pictures"
-            "/home/${user}/projects"
-            "/home/${user}/vms"
-            "/home/${user}/work"
-            "/persist/system"
-          ];
-          progressFps = 0.1;
-          checkOpts = [ "--with-cache" ];
-          extraBackupArgs = [ ];
-          extraOptions = [ ];
-          passwordFile = config.sops.secrets.restic_passphrase.path;
-          environmentFile = config.sops.secrets.restic_environment.path;
-          repositoryFile = config.sops.secrets.restic_repository.path;
-          timerConfig = { };
-        };
-    };
   };
 
   documentation.dev.enable = true;
