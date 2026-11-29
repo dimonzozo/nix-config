@@ -1,5 +1,7 @@
 { pkgs, inputs, ... }:
 {
+  imports = [ inputs.nix-private.homeModules.rclone-archive ];
+
   home.packages =
     let
       unstable = import inputs.unstable {
