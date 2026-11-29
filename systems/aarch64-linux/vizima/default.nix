@@ -15,6 +15,7 @@ with internal;
     inputs.nixos-apple-silicon.nixosModules.apple-silicon-support
     inputs.nix-private.nixosModules.wlan-network
     inputs.nix-private.nixosModules.badwolf-vpn
+    inputs.nix-private.nixosModules.rclone-archive
   ];
 
   internal = {

@@ -10,10 +10,10 @@ with internal;
     ./hardware.nix
     inputs.microvm.nixosModules.host
     inputs.nix-private.nixosModules.acme
-    inputs.nix-private.nixosModules.lyria-archive
     inputs.nix-private.nixosModules.lyria-backup
     inputs.nix-private.nixosModules.lyria-network
     # inputs.nix-private.nixosModules.mvm-gateway
+    inputs.nix-private.nixosModules.rclone-archive
     inputs.nix-private.nixosModules.smart-home
     # inputs.nix-private.nixosModules.vault
   ];
