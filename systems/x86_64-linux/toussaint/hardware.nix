@@ -364,9 +364,6 @@
     '';
 
     extraRules = ''
-      KERNEL=="renderD128", GROUP="video", MODE="0660"
-      KERNEL=="card0", GROUP="video", MODE="0660"
-
       # FTDI FT2232H (used in Digilent boards for JTAG)
       SUBSYSTEM=="tty", ENV{ID_VENDOR_ID}=="0403", ENV{ID_MODEL_ID}=="6010", MODE="0666"
       ACTION=="add", SUBSYSTEM=="usb", ENV{ID_VENDOR_ID}=="0403", ENV{ID_MODEL_ID}=="6010", GROUP="users", MODE="0666"
