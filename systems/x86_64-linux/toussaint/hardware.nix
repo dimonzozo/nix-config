@@ -259,10 +259,10 @@
   #   };
   # };
 
-  services.scx-loader = {
-    enable = true;
-    config.default_sched = "scx_lavd";
-  };
+  # services.scx-loader = {
+  #   enable = true;
+  #   config.default_sched = "scx_lavd";
+  # };
 
   # Default DNS over TLS with DNSSEC. No global ~. routing domain: per-link
   # routing in nix-private decides what goes elsewhere (the home zones to the
