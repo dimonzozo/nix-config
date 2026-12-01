@@ -141,7 +141,7 @@
           };
           "/log" = {
             mountOptions = [
-              "nodatacow"
+              "compress=zstd"
               "noatime"
             ];
             mountpoint = "/var/log";

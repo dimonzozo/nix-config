@@ -27,14 +27,6 @@
         efiInstallAsRemovable = true;
         device = "nodev";
         extraEntries = ''
-          menuentry "FreeBSD" {
-            chainloader /EFI/freebsd/loader.efi
-          }
-
-          menuentry "OpenBSD" {
-            chainloader /EFI/openbsd/bootx64.efi
-          }
-
           menuentry 'UEFI Firmware Settings' {
             fwsetup
           }
@@ -128,7 +120,7 @@
   };
 
   # Declarative description of the hand-installed layout (whole-disk GPT:
-  # ESP + LUKS -> vg0 -> swap + btrfs subvolumes). manageMounts stays off:
+  # ESP + LUKS -> pool -> swap + btrfs subvolumes). manageMounts stays off:
   # the UUID-based mounts below are authoritative on this install; the disko
   # declaration documents the layout and serves future reinstalls.
   # NOTE before using for a reinstall: verify swapSize against the real swap
@@ -168,8 +160,8 @@
     fsType = "btrfs";
     options = [
       "subvol=nix"
+      "compress=zstd"
       "noatime"
-      "nodatacow"
     ];
   };
 
@@ -189,7 +181,7 @@
     fsType = "btrfs";
     options = [
       "subvol=log"
-      "nodatacow"
+      "compress=zstd"
       "noatime"
     ];
     neededForBoot = true;
