@@ -107,6 +107,17 @@ let
           config.allowUnfree = true;
         };
       })
+      # nixpkgs installs passage's platform.sh under lib/password-store but leaves the
+      # script sourcing lib/passage/platform.sh, so on macOS the platform overrides
+      # (pbcopy clipboard, ramdisk tmpdir) are never loaded.
+      (_final: prev: {
+        passage = prev.passage.overrideAttrs (old: {
+          postPatch = (old.postPatch or "") + ''
+            substituteInPlace Makefile \
+              --replace-fail 'source "$(LIBDIR)/passage/platform.sh"' 'source "$(LIBDIR)/password-store/platform.sh"'
+          '';
+        });
+      })
     ];
 
     mkNixosSystem =

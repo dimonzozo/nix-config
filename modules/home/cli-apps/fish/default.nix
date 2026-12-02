@@ -254,8 +254,8 @@ in
                 fda = "fd -IH";
                 rga = "rg -uuu";
                 g = "git";
-                ls = "eza --hyperlink";
-                ll = "eza -alh --hyperlink";
+                ls = "eza";
+                ll = "eza -alh";
                 ggpush = "git push origin (__git.current_branch)";
                 ee = "cd $HOME/.config/nix-config && $EDITOR .";
                 vimdiff = "nvim -d";
