@@ -86,7 +86,7 @@ shells/                   dev shells, exported as devShells (kernel-build, kerne
 
 | Host           | System         | What it is                                                                  |
 |----------------|----------------|-----------------------------------------------------------------------------|
-| `lyria`        | x86_64-linux   | Home server. mdraid + btrfs via disko, impermanence, microvm host, restic, private smart-home/acme modules |
+| `lyria`        | x86_64-linux   | Home server. ZFS mirror via disko, GRUB on both ESPs, impermanence, microvm host, restic, private smart-home/acme modules |
 | `lyria-testvm` | x86_64-linux   | QEMU twin of lyria for testing the disko layout and impermanence            |
 | `bootstrap-testvm` | x86_64-linux | QEMU host for rehearsing the staged new-host install end to end         |
 | `toussaint`    | x86_64-linux   | Framework 13 (AMD) laptop. LUKS unlocked via TPM2 + PIN, Plasma, impermanence |

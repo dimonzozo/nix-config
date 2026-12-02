@@ -6,7 +6,22 @@
   pkgs,
   ...
 }:
+let
+  # Members of the ZFS mirror, in order: the first carries /boot, the second
+  # /boot2. With a single entry the pool is a plain single-disk pool, which
+  # is how the cutover starts; the second disk comes back after `zpool attach`.
+  disks = [
+    "/dev/nvme0n1"
+    "/dev/nvme1n1"
+  ];
 
+  pool = "rpool";
+
+  espMountpoint = i: if i == 0 then "/boot" else "/boot${toString (i + 1)}";
+
+  # 64 GiB of RAM; leave the rest to the VMs and services.
+  arcMaxGiB = 16;
+in
 {
   imports = [
     (modulesPath + "/installer/scan/not-detected.nix")
@@ -28,22 +43,34 @@
     };
 
     kernelModules = [ "kvm-intel" ];
+    # ZFS is an out-of-tree module: stay on an LTS kernel it supports.
     kernelPackages = pkgs.linuxPackages_6_12;
+    kernelParams = [ "zfs.zfs_arc_max=${toString (arcMaxGiB * 1024 * 1024 * 1024)}" ];
     extraModulePackages = [ ];
+    supportedFilesystems.zfs = true;
+    # Never force-import: the pool must have been exported cleanly (or last
+    # used by this hostId). After an install, run `zpool export -a`.
+    zfs.forceImportRoot = false;
+
     loader = {
       timeout = 1;
-      efi.canTouchEfiVariables = true;
+      # Nothing is registered in NVRAM: every ESP gets EFI/BOOT/BOOTX64.EFI,
+      # which the firmware boots from whichever disk is present.
+      efi.canTouchEfiVariables = false;
 
-      systemd-boot = {
+      grub = {
         enable = true;
-        consoleMode = "max";
+        efiSupport = true;
+        efiInstallAsRemovable = true;
         configurationLimit = 30;
-        # https://github.com/NixOS/nixpkgs/blob/c32c39d6f3b1fe6514598fa40ad2cf9ce22c3fb7/nixos/modules/system/boot/loader/systemd-boot/systemd-boot.nix#L59
-        editor = false;
+        # GRUB, its config, kernels and initrds are written to every ESP on
+        # each rebuild.
+        mirroredBoots = lib.imap0 (i: _: {
+          path = espMountpoint i;
+          devices = [ "nodev" ];
+        }) disks;
       };
-
     };
-    swraid.enable = true;
   };
 
   # Interface, VLAN and address layout lives in the private flake:
@@ -56,96 +83,90 @@
   networking.useDHCP = false;
   networking.useNetworkd = true;
 
+  # Required by ZFS; ties the pool to this machine.
+  networking.hostId = "3d050ed9";
+
+  services.zfs = {
+    autoScrub.enable = true;
+    trim.enable = true;
+  };
+
   disko.devices = {
-    disk = {
-      nvme0 = {
-        type = "disk";
-        device = "/dev/nvme0n1";
-        content = {
-          type = "gpt";
-          partitions = {
-            boot = {
-              size = "1G";
-              type = "EF00";
-              content = {
-                type = "filesystem";
-                format = "vfat";
-                mountpoint = "/boot";
-                mountOptions = [ "umask=0077" ];
+    disk = lib.listToAttrs (
+      lib.imap0 (i: device: {
+        name = "nvme${toString i}";
+        value = {
+          type = "disk";
+          inherit device;
+          content = {
+            type = "gpt";
+            partitions = {
+              boot = {
+                size = "1G";
+                type = "EF00";
+                content = {
+                  type = "filesystem";
+                  format = "vfat";
+                  mountpoint = espMountpoint i;
+                  # nofail: the machine has to come up with either disk gone.
+                  mountOptions = [
+                    "umask=0077"
+                    "nofail"
+                    "x-systemd.device-timeout=10"
+                  ];
+                };
               };
-            };
-            root = {
-              size = "100%";
-              content = {
-                type = "mdraid";
-                name = "root";
-              };
-            };
-          };
-        };
-      };
-
-      nvme1 = {
-        type = "disk";
-        device = "/dev/nvme1n1";
-        content = {
-          type = "gpt";
-          partitions = {
-            boot = {
-              size = "1G";
-              type = "EF00";
-              content = {
-                type = "filesystem";
-                format = "vfat";
-                mountpoint = "/boot2";
-                mountOptions = [ "umask=0077" ];
-              };
-            };
-            root = {
-              size = "100%";
-              content = {
-                type = "mdraid";
-                name = "root";
+              zfs = {
+                size = "100%";
+                content = {
+                  type = "zfs";
+                  inherit pool;
+                };
               };
             };
           };
         };
-      };
-    };
+      }) disks
+    );
 
-    mdadm.root = {
-      type = "mdadm";
-      level = 1;
-      metadata = "1.2";
-      content = {
-        type = "btrfs";
-        extraArgs = [ "-f" ];
-        subvolumes = {
-          "/home" = {
-            mountOptions = [ "compress=zstd" ];
-            mountpoint = "/home";
-          };
-          "/nix" = {
-            mountOptions = [
-              "compress=zstd"
-              "noatime"
-            ];
-            mountpoint = "/nix";
-          };
-          "/persist" = {
-            mountOptions = [
-              "compress=zstd"
-              "noatime"
-            ];
-            mountpoint = "/persist";
-          };
-          "/log" = {
-            mountOptions = [
-              "compress=zstd"
-              "noatime"
-            ];
-            mountpoint = "/var/log";
-          };
+    zpool.${pool} = {
+      type = "zpool";
+      mode = if lib.length disks > 1 then "mirror" else "";
+      options = {
+        ashift = "12";
+        autotrim = "on";
+      };
+      rootFsOptions = {
+        mountpoint = "none";
+        canmount = "off";
+        compression = "zstd";
+        acltype = "posixacl";
+        xattr = "sa";
+        atime = "off";
+      };
+
+      # Mounted through fstab (legacy), so neededForBoot and the
+      # impermanence bind mounts order exactly as they did on btrfs.
+      datasets = {
+        "home" = {
+          type = "zfs_fs";
+          options.mountpoint = "legacy";
+          mountpoint = "/home";
+        };
+        "nix" = {
+          type = "zfs_fs";
+          options.mountpoint = "legacy";
+          mountpoint = "/nix";
+        };
+        "persist" = {
+          type = "zfs_fs";
+          options.mountpoint = "legacy";
+          mountpoint = "/persist";
+        };
+        "log" = {
+          type = "zfs_fs";
+          options.mountpoint = "legacy";
+          mountpoint = "/var/log";
         };
       };
     };
@@ -182,7 +203,7 @@
   fileSystems."/var/log".neededForBoot = true;
 
   environment.systemPackages = with pkgs; [
-    btrfs-progs
+    btrfs-progs # /mnt/external
     jellyfin-ffmpeg
     libva-utils
     virtiofsd
