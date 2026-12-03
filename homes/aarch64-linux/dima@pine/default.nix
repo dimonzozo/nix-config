@@ -16,12 +16,7 @@
     };
 
     cli-apps = {
-      fish = {
-        enable = true;
-        manageSshConfig = true;
-        atuinSync = true;
-        includeSecretAliases = true;
-      };
+      fish.enable = true;
       helix.enable = true;
       home-manager.enable = true;
       lazygit.enable = true;
@@ -46,8 +41,6 @@
         tabsKeybindings = true;
         scrollbackLines = 10000;
       };
-
-      sops.enable = true;
     };
   };
 }

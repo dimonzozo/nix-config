@@ -9,13 +9,7 @@
     };
 
     cli-apps = {
-      fish = {
-        enable = true;
-
-        manageSshConfig = true;
-        atuinSync = true;
-        includeSecretAliases = true;
-      };
+      fish.enable = true;
       helix.enable = true;
       tmux.enable = true;
       home-manager.enable = true;
@@ -27,7 +21,6 @@
     tools = {
       git.enable = true;
       common.enable = true;
-      sops.enable = true;
     };
   };
 

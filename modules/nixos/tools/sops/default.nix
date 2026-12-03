@@ -3,6 +3,7 @@
   lib,
   internal,
   namespace,
+  inputs,
   ...
 }:
 with lib;
@@ -20,15 +21,11 @@ in
       age = {
         sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
       };
-      defaultSopsFile = ../../secrets/hosts/secrets.yaml;
+      # The sops files and their recipients live in the private flake. Keep
+      # this inside the mkIf: hosts without sops must not need that input.
+      defaultSopsFile = inputs.nix-private.lib.sopsFiles.hosts;
 
       secrets.users_dima_hashed_password.neededForUsers = true;
-
-      secrets.cloudflare_dns_credentials = { };
-      secrets.restic_environment = { };
-      secrets.restic_passphrase = { };
-      secrets.restic_repository = { };
-      secrets.vaultwarden_environment = { };
     };
   };
 }

@@ -24,7 +24,8 @@ in
         keyFile = "${config.home.homeDirectory}/.config/sops/age/keys.txt";
         generateKey = true;
       };
-      defaultSopsFile = ../../secrets/users/dima/secrets.yaml;
+      # Lives in the private flake, like the hosts file; see the NixOS module.
+      defaultSopsFile = inputs.nix-private.lib.sopsFiles.users.dima;
     };
   };
 }

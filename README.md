@@ -39,8 +39,11 @@ It exports plain NixOS modules (`acme`, `lyria-network`, `smart-home`, `vault`, 
 `mvm-lasuite-meet`) which a host imports explicitly, see `systems/x86_64-linux/lyria/default.nix`.
 Interface names, VLANs and addresses of the home network live there too.
 
-The private modules read secrets that are declared here (`modules/nixos/tools/sops`), so the public
-repo owns the sops files and key management and the private repo owns the service definitions.
+The sops-encrypted files and their recipient list (`.sops.yaml`) live in the private flake as well.
+This repo only carries the mechanism: the sops-nix modules, the age key locations and the
+`internal.tools.sops.enable` switch, which point sops-nix at the paths the private flake exports as
+`lib.sopsFiles` (see "Secrets"). A host that neither enables sops nor imports a private module
+evaluates without access to the private repo.
 To work on the private repo locally, switch the input to the commented-out `git+file://` URL.
 
 ## Layout
@@ -48,7 +51,6 @@ To work on the private repo locally, switch the input to the commented-out `git+
 ```
 flake.nix                 inputs and host list
 lib/internal.nix          mkNixosSystem, mkHomeConfiguration, option helpers
-.sops.yaml                age recipients and creation rules (commands in comments)
 
 systems/<system>/<host>/  NixOS hosts: default.nix (services, switches) + hardware.nix
 homes/<system>/<user>@<host>/default.nix
@@ -64,7 +66,6 @@ modules/nixos/            NixOS modules, all under internal.*
   impermanence/           tmpfs root + persisted paths per host (hosts/<host>.nix)
   monitoring/             prometheus, node exporter, grafana
   nix/                    nix settings, lix, trusted users
-  secrets/hosts/          host-level sops file
   security/               gpg, keyring, privileges (sudo/doas), tpm2
   services/               printing, vnc, ssh (empty placeholder)
   system/                 env, locale, time, xkb
@@ -75,7 +76,6 @@ modules/nixos/            NixOS modules, all under internal.*
 modules/home/             Home Manager modules, all under internal.*
   cli-apps/               fish (+ passage-otp), helix, tmux, zellij, lazygit
   desktop/                firefox, mpv, qutebrowser, plasma, theme, iwgtk, macos defaults
-  secrets/users/<user>/   user-level sops file
   tools/                  common (package suites), git, kitty, sops
   user/                   username and home directory
 
@@ -153,8 +153,8 @@ Stage two, on the running system:
    `environment.persistence` declaration, copies current state and generates SSH host keys into
    `/persist/system`, and prints the host age recipient.
 9. Generate the user key: `age-keygen -o ~/.config/sops/age/keys.txt`.
-10. On a trusted machine: add both keys to `.sops.yaml`, `sops updatekeys` both secrets files,
-    commit, push.
+10. On a trusted machine, in the private repo: add both keys to `.sops.yaml`, `sops updatekeys`
+    both secrets files, commit, push. Then `nix flake update nix-private` here, commit, push.
 11. The final run: pull, enable `tools.sops` (system and home) and `impermanence` for the host,
     then
 
@@ -186,7 +186,7 @@ curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix 
 git clone git@github.com:dimonzozo/nix-config ~/.config/nix-config
 mkdir -p ~/.config/sops/age
 age-keygen -o ~/.config/sops/age/keys.txt        # or: nix shell nixpkgs#age --command ...
-# add the public key to .sops.yaml, rekey (see Secrets)
+# add the public key to .sops.yaml in the private repo, rekey (see Secrets)
 nix run home-manager -- switch -b backup --flake ~/.config/nix-config#dima@$HOSTNAME
 ```
 
@@ -197,8 +197,8 @@ nix run home-manager -- switch -b backup --flake ~/.config/nix-config#dima@$HOST
 3. Add the host to `flake.nix` under `nixosConfigurations` (or `homeConfigurations` for macOS).
 4. If impermanence is on: `modules/nixos/impermanence/hosts/<host>.nix`. The module asserts that
    a file exists for the hostname.
-5. Secrets: add the host and user age keys to `.sops.yaml`, run `sops updatekeys` on both sops
-   files.
+5. Secrets: in the private repo, add the host and user age keys to `.sops.yaml` and run
+   `sops updatekeys` on both sops files; then `nix flake update nix-private` here.
 6. Private modules: import what the host needs from `inputs.nix-private.nixosModules.*`.
 
 ## Adding a module
@@ -228,18 +228,24 @@ Everything must be behind `enable` because every module is loaded on every host.
 
 ## Secrets
 
-Secrets are managed with [sops-nix](https://github.com/Mic92/sops-nix) and age. Two encrypted
-files are committed:
+Secrets are managed with [sops-nix](https://github.com/Mic92/sops-nix) and age. The encrypted
+files and `.sops.yaml` are kept in the private flake, which exports their paths as
+`lib.sopsFiles`; nothing encrypted is committed here. There are two files:
 
-* `modules/nixos/secrets/hosts/secrets.yaml`, decrypted by the host at boot using the age key
-  derived from its SSH host key. Holds the user's hashed password, restic credentials, and
-  credentials consumed by private modules.
-* `modules/home/secrets/users/dima/secrets.yaml`, decrypted by the user with
-  `~/.config/sops/age/keys.txt`. Holds the SSH client config, atuin sync key and private fish
-  aliases, which sops-nix places into the home directory on activation.
+* the hosts file, decrypted by the host at boot using the age key derived from its SSH host key.
+  Holds the user's hashed password and credentials consumed by private modules.
+* the user file, decrypted by the user with `~/.config/sops/age/keys.txt`. Holds the SSH client
+  config, atuin sync key and private fish aliases, which sops-nix places into the home directory
+  on activation.
 
-Recipients are listed in `.sops.yaml`. The comment block at the top of that file has the exact
-commands for generating keys, editing, and rekeying. The short version:
+What stays here is the wiring. `modules/nixos/tools/sops` and `modules/home/tools/sops` set the key
+locations and the default file; the first also declares the user password secret, and
+`modules/home/cli-apps/fish` declares the three user secrets. Every other secret is declared by
+the private module that uses it.
+
+Recipients are listed in the private repo's `.sops.yaml`. The comment block at the top of that file
+has the exact commands for editing and rekeying; run them from inside that repo. The public keys
+to add there come from:
 
 ```bash
 # host key (run on the host)
@@ -248,15 +254,11 @@ nix shell nixpkgs#ssh-to-age --command \
 
 # user key
 age-keygen -y ~/.config/sops/age/keys.txt
-
-# edit
-SOPS_AGE_KEY_FILE=~/.config/sops/age/keys.txt sops modules/nixos/secrets/hosts/secrets.yaml
-
-# after changing .sops.yaml
-sops updatekeys modules/nixos/secrets/hosts/secrets.yaml modules/home/secrets/users/dima/secrets.yaml
 ```
 
-Never commit anything under `secrets/` that is not sops-encrypted.
+After any change to the secrets or recipients, `nix flake update nix-private` here and rebuild.
+
+Never commit a sops file or `.sops.yaml` to this repo.
 
 ## Inspirations
 

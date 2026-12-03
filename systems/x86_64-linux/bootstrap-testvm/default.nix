@@ -10,8 +10,9 @@
 
   # Test host for the new-machine bootstrap flow. Install with disko into a
   # VM, boot with sops and impermanence disabled, run
-  # scripts/bootstrap-persist.sh, add the printed age key to .sops.yaml and
-  # rekey, then enable the two flags below and reboot into tmpfs root.
+  # scripts/bootstrap-persist.sh, add the printed age key to .sops.yaml in
+  # the private repo and rekey, then enable the two flags below and reboot
+  # into tmpfs root.
   internal = {
     user = {
       name = "dima";

@@ -15,11 +15,12 @@
 #   2. copy every declared file that already exists on the live system
 #      (machine-id etc.), so impermanence never binds an empty file over it
 #   3. rsync every declared directory's current content into /persist
-#   4. print the host age recipient for .sops.yaml
+#   4. print the host age recipient for .sops.yaml (kept in the private repo)
 #
-# Afterwards: add the key on a trusted host, `sops updatekeys` both secrets
-# files, commit; then enable tools.sops + impermanence for the host,
-# `nixos-rebuild boot`, reboot.
+# Afterwards, on a trusted host: add the key in the private repo, `sops
+# updatekeys` both secrets files there, commit, and bump the nix-private input
+# here; then enable tools.sops + impermanence for the host, `nixos-rebuild
+# boot`, reboot.
 
 set -euo pipefail
 
@@ -65,14 +66,15 @@ mkdir -p "${PERSIST}/etc/ssh"
 [ -f "${PERSIST}/etc/ssh/ssh_host_rsa_key" ] \
   || ssh-keygen -t rsa -b 4096 -N "" -C "root@${HOST}" -f "${PERSIST}/etc/ssh/ssh_host_rsa_key"
 
-echo "==> Host age recipient (add as host_${HOST} to .sops.yaml, then rekey):"
+echo "==> Host age recipient (add as host_${HOST} to .sops.yaml in the private repo, then rekey):"
 nix run nixpkgs#ssh-to-age -- -i "${PERSIST}/etc/ssh/ssh_host_ed25519_key.pub"
 
 cat <<EOF
 
 Next steps:
-  1. On a trusted host: add the key above to .sops.yaml, run
-     sops updatekeys on both secrets files, commit and push.
-  2. Enable tools.sops and impermanence for ${HOST}, rebuild with
+  1. On a trusted host, in the private repo: add the key above to
+     .sops.yaml, run sops updatekeys on both secrets files, commit and push.
+  2. In this repo: 'nix flake update nix-private', commit and push.
+  3. Enable tools.sops and impermanence for ${HOST}, rebuild with
      'nixos-rebuild boot', then reboot into tmpfs root.
 EOF
