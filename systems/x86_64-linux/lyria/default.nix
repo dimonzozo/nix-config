@@ -19,8 +19,8 @@ with internal;
   ];
 
   users.users.root.openssh.authorizedKeys.keys = [
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFFIqjtY8HnTMfjLe+2RIANR+i/JieYM0N/QcyFzOe4yAAAADHNzaDpwZXJzb25hbA== yubikey-nano"
-    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIFZVp2MqbrAW2MNiY0G73xxY5g3EOn/MDKYRpgKL87AyAAAADHNzaDpwZXJzb25hbA== yubikey-nfc"
+    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIJwzAW4qTumA6PdwXpD18VoEqdxcqOLvqM5ywRQIDtvqAAAADHNzaDpwZXJzb25hbA== yubikey-nano"
+    "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIBLpp72a/08Mtq/L4GAaRBJB0TVuE0xR8u6Vep54bPOHAAAADHNzaDpwZXJzb25hbA== yubikey-nfc"
   ];
 
   microvm.host.enable = true;
