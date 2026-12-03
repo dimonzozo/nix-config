@@ -65,11 +65,13 @@ in
       ];
       files = [
         "/etc/machine-id" # Unique system identifier used by systemd and applications
-        "/etc/ssh/ssh_host_ed25519_key" # SSH host keys
-        "/etc/ssh/ssh_host_ed25519_key.pub"
-        "/etc/ssh/ssh_host_rsa_key" # RSA keys as fallback
-        "/etc/ssh/ssh_host_rsa_key.pub"
-      ];
+      ]
+      # Every configured SSH host key plus its .pub, derived so that keys
+      # added to the nixpkgs default (ML-DSA in 26.11) are persisted too.
+      ++ lib.concatMap (k: [
+        k.path
+        "${k.path}.pub"
+      ]) config.services.openssh.hostKeys;
     };
   };
 }
