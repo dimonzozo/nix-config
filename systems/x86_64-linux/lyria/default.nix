@@ -1,0 +1,94 @@
+{
+  config,
+  inputs,
+  internal,
+  ...
+}:
+with internal;
+{
+  imports = [
+    ./hardware.nix
+    inputs.microvm.nixosModules.host
+    inputs.nix-private.nixosModules.acme
+    inputs.nix-private.nixosModules.lyria-backup
+    inputs.nix-private.nixosModules.lyria-network
+    # inputs.nix-private.nixosModules.mvm-gateway
+    inputs.nix-private.nixosModules.rclone-archive
+    inputs.nix-private.nixosModules.smart-home
+    inputs.nix-private.nixosModules.ssh-authorized-keys
+    # inputs.nix-private.nixosModules.vault
+  ];
+
+  microvm.host.enable = true;
+
+  services = {
+    openssh = {
+      enable = true;
+
+      settings = {
+        AllowAgentForwarding = true;
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
+    };
+  };
+
+  # this settings will break Docker networking
+  boot.kernel.sysctl = {
+    "net.bridge.bridge-nf-call-iptables" = 0;
+    "net.bridge.bridge-nf-call-ip6tables" = 0;
+  };
+
+  networking = {
+    nftables = {
+      enable = true;
+      flushRuleset = true;
+    };
+
+    firewall = {
+      enable = true;
+      allowedTCPPortRanges = [
+        # VNC displays :50-:59 exposed by custom VMs and test setups
+        {
+          from = 5950;
+          to = 5959;
+        }
+      ];
+    };
+  };
+
+  users.users.${config.services.jellyfin.user}.extraGroups = [
+    "video"
+    "render"
+  ];
+
+  internal = {
+    impermanence.enable = true;
+
+    virtualization = {
+      enable = true;
+      libvirt.enable = true;
+    };
+
+    nix.enable = true;
+
+    security = {
+      privileges.enable = true;
+      tpm2.enable = true;
+    };
+
+    system = {
+      locale.enable = true;
+      time.enable = true;
+    };
+
+    tools = {
+      git.enable = true;
+      sops.enable = true;
+    };
+  };
+
+  # programs.nix-ld.enable = true;
+
+  system.stateVersion = "25.11";
+}
