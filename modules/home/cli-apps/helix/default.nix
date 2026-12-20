@@ -12,6 +12,26 @@ with internal;
 let
   inherit (pkgs.stdenv.hostPlatform) isDarwin;
   cfg = config.${namespace}.cli-apps.helix;
+  # verible: formatter + language server for (System)Verilog. Not in the binary
+  # cache for aarch64-darwin, so the first switch builds it (bazel, a while).
+  verible = pkgs.unstable.verible;
+  # .sv -> "systemverilog", .v -> "verilog"; both get the same setup.
+  hdl = name: {
+    inherit name;
+    indent = {
+      tab-width = 4;
+      unit = "    ";
+    };
+    language-servers = [ "verible-verilog-ls" ];
+    formatter = {
+      command = "${verible}/bin/verible-verilog-format";
+      args = [
+        "--indentation_spaces=4"
+        "-"
+      ];
+    };
+    auto-format = true;
+  };
   # Set by the catppuccin port when theming is on; the mkDefault below is the
   # fallback (helix's bundled theme).
   inherit (config.programs.helix.settings) theme;
@@ -28,7 +48,12 @@ in
       (require "yank-flash/yank-flash.scm")
       (require "smooth-scroll/smooth-scroll.scm")
       (require "scooter/scooter.scm")
+      (require "sv-electric/sv-electric.scm")
     '';
+
+    # Our own cog: SystemVerilog indentation that works on half-typed code.
+    # See the header of sv-electric/sv-electric.scm.
+    xdg.dataFile."steel/cogs/sv-electric".source = ./sv-electric;
 
     # yank-flash.hx generates this theme on first yank, but fails with ENOENT
     # because ~/.config/helix/themes/yank_flash/ doesn't exist. Ship it instead.
@@ -183,6 +208,9 @@ in
             command = "qmlls";
             args = [ "-E" ];
           };
+          verible-verilog-ls = {
+            command = "${verible}/bin/verible-verilog-ls";
+          };
         };
 
         language = [
@@ -227,6 +255,8 @@ in
             name = "qml";
             language-servers = [ "qmlls" ];
           }
+          (hdl "systemverilog")
+          (hdl "verilog")
         ];
       };
     };
